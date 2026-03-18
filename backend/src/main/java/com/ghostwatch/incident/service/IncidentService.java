@@ -9,6 +9,8 @@ import com.ghostwatch.incident.repository.IncidentEventRepository;
 import com.ghostwatch.incident.repository.IncidentRepository;
 import com.ghostwatch.incident.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -29,6 +31,7 @@ public class IncidentService {
     private final IncidentEventPublisher eventPublisher;
 
     @Transactional
+    @CacheEvict(value = "dashboard-stats", allEntries = true)
     public IncidentResponse create(IncidentRequest request, User currentUser) {
         var incident = Incident.builder()
                 .title(request.getTitle())
@@ -70,11 +73,13 @@ public class IncidentService {
     }
 
     @Transactional(readOnly = true)
+    @Cacheable(value = "incident-detail", key = "#id")
     public IncidentResponse findById(Long id) {
         return IncidentResponse.from(getIncident(id));
     }
 
     @Transactional
+    @CacheEvict(value = {"incident-detail", "dashboard-stats"}, allEntries = true)
     public IncidentResponse update(Long id, IncidentRequest request, User currentUser) {
         var incident = getIncident(id);
 
@@ -101,6 +106,7 @@ public class IncidentService {
     }
 
     @Transactional
+    @CacheEvict(value = {"incident-detail", "dashboard-stats"}, allEntries = true)
     public IncidentResponse updateStatus(Long id, StatusUpdateRequest request, User currentUser) {
         var incident = getIncident(id);
         var oldStatus = incident.getStatus();
@@ -126,6 +132,7 @@ public class IncidentService {
     }
 
     @Transactional
+    @CacheEvict(value = {"incident-detail", "dashboard-stats"}, allEntries = true)
     public void delete(Long id) {
         if (!incidentRepository.existsById(id)) {
             throw new ResourceNotFoundException("Incident not found: " + id);
@@ -134,6 +141,7 @@ public class IncidentService {
     }
 
     @Transactional(readOnly = true)
+    @Cacheable(value = "dashboard-stats")
     public DashboardStats getStats() {
         var byStatus = new LinkedHashMap<String, Long>();
         incidentRepository.countByStatus().forEach(row ->
