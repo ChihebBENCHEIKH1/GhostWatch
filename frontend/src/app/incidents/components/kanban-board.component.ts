@@ -1,12 +1,15 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { Subscription } from 'rxjs';
+import { Subject, Subscription, debounceTime, distinctUntilChanged } from 'rxjs';
 import { IncidentService } from '../../shared/services/incident.service';
 import { WebSocketService } from '../../shared/services/websocket.service';
 import { Incident, IncidentStatus } from '../../shared/models/incident.model';
@@ -23,12 +26,23 @@ interface KanbanColumn {
   selector: 'app-kanban-board',
   standalone: true,
   imports: [
-    CommonModule, RouterLink, DragDropModule,
-    MatButtonModule, MatIconModule, MatChipsModule, MatSnackBarModule
+    CommonModule, FormsModule, RouterLink, DragDropModule,
+    MatButtonModule, MatIconModule, MatChipsModule, MatSnackBarModule,
+    MatFormFieldModule, MatInputModule
   ],
   template: `
     <div class="board-header">
       <h1>Incident Board</h1>
+      <mat-form-field appearance="outline" class="search-field">
+        <mat-icon matPrefix>search</mat-icon>
+        <input matInput placeholder="Search incidents..." [(ngModel)]="searchQuery"
+               (ngModelChange)="onSearch($event)">
+        @if (searchQuery) {
+          <button mat-icon-button matSuffix (click)="clearSearch()">
+            <mat-icon>close</mat-icon>
+          </button>
+        }
+      </mat-form-field>
       <a routerLink="/incidents/create" mat-flat-button class="create-btn">
         <mat-icon>add</mat-icon> New Incident
       </a>
@@ -100,6 +114,7 @@ interface KanbanColumn {
       display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;
     }
     .board-header h1 { font-size: 1.5rem; font-weight: 700; }
+    .search-field { width: 300px; margin: 0 16px; }
     .create-btn {
       background: var(--accent) !important; color: var(--bg-primary) !important;
       font-weight: 600; border-radius: 8px;
@@ -163,6 +178,8 @@ export class KanbanBoardComponent implements OnInit, OnDestroy {
   ];
 
   columnIds = this.columns.map(c => c.status);
+  searchQuery = '';
+  private searchSubject = new Subject<string>();
   private wsSub?: Subscription;
 
   constructor(
@@ -173,6 +190,21 @@ export class KanbanBoardComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.loadIncidents();
+
+    this.searchSubject.pipe(
+      debounceTime(300),
+      distinctUntilChanged()
+    ).subscribe(query => {
+      if (query.trim()) {
+        this.incidentService.search(query).subscribe(page => {
+          for (const col of this.columns) {
+            col.incidents = page.content.filter(i => i.status === col.status);
+          }
+        });
+      } else {
+        this.loadIncidents();
+      }
+    });
 
     this.wsSub = this.wsService.incidentUpdates.subscribe(event => {
       this.snackBar.open(
@@ -185,6 +217,16 @@ export class KanbanBoardComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.wsSub?.unsubscribe();
+    this.searchSubject.complete();
+  }
+
+  onSearch(query: string) {
+    this.searchSubject.next(query);
+  }
+
+  clearSearch() {
+    this.searchQuery = '';
+    this.loadIncidents();
   }
 
   loadIncidents() {

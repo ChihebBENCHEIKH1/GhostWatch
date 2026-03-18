@@ -50,6 +50,14 @@ export class IncidentService {
     return this.http.delete<void>(`${this.baseUrl}/${id}`);
   }
 
+  search(query: string, page = 0, size = 20): Observable<Page<Incident>> {
+    const params = new HttpParams()
+      .set('q', query)
+      .set('page', page.toString())
+      .set('size', size.toString());
+    return this.http.get<Page<Incident>>(`${this.baseUrl}/search`, { params });
+  }
+
   getStats(): Observable<DashboardStats> {
     return this.http.get<DashboardStats>(`${this.baseUrl}/stats`);
   }

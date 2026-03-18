@@ -73,6 +73,11 @@ public class IncidentService {
     }
 
     @Transactional(readOnly = true)
+    public Page<IncidentResponse> search(String query, Pageable pageable) {
+        return incidentRepository.search(query, pageable).map(IncidentResponse::from);
+    }
+
+    @Transactional(readOnly = true)
     @Cacheable(value = "incident-detail", key = "#id")
     public IncidentResponse findById(Long id) {
         return IncidentResponse.from(getIncident(id));

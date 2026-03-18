@@ -36,4 +36,9 @@ public interface IncidentRepository extends JpaRepository<Incident, Long> {
 
     @Query("SELECT COUNT(i) FROM Incident i WHERE i.slaDeadline < :now AND i.status NOT IN ('RESOLVED', 'CLOSED')")
     long countSlaBreaches(@Param("now") LocalDateTime now);
+
+    @Query(value = "SELECT * FROM incidents WHERE search_vector @@ plainto_tsquery('english', :query)",
+           countQuery = "SELECT COUNT(*) FROM incidents WHERE search_vector @@ plainto_tsquery('english', :query)",
+           nativeQuery = true)
+    Page<Incident> search(@Param("query") String query, Pageable pageable);
 }
