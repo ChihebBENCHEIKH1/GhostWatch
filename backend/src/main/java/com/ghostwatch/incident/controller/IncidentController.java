@@ -4,6 +4,7 @@ import com.ghostwatch.incident.dto.*;
 import com.ghostwatch.incident.model.IncidentStatus;
 import com.ghostwatch.incident.model.Priority;
 import com.ghostwatch.incident.model.User;
+import com.ghostwatch.incident.repository.IncidentEventRepository;
 import com.ghostwatch.incident.service.IncidentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.*;
 public class IncidentController {
 
     private final IncidentService incidentService;
+    private final IncidentEventRepository eventRepository;
 
     @PostMapping
     public ResponseEntity<IncidentResponse> create(
@@ -71,6 +73,12 @@ public class IncidentController {
             @RequestParam String q,
             @PageableDefault(size = 20) Pageable pageable) {
         return ResponseEntity.ok(incidentService.search(q, pageable));
+    }
+
+    @GetMapping("/{id}/timeline")
+    public ResponseEntity<java.util.List<IncidentEventResponse>> getTimeline(@PathVariable Long id) {
+        var events = eventRepository.findByIncidentIdOrderByCreatedAtDesc(id);
+        return ResponseEntity.ok(events.stream().map(IncidentEventResponse::from).toList());
     }
 
     @GetMapping("/stats")

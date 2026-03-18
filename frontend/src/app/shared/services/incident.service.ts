@@ -58,6 +58,10 @@ export class IncidentService {
     return this.http.get<Page<Incident>>(`${this.baseUrl}/search`, { params });
   }
 
+  getTimeline(id: number): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseUrl}/${id}/timeline`);
+  }
+
   getStats(): Observable<DashboardStats> {
     return this.http.get<DashboardStats>(`${this.baseUrl}/stats`);
   }
