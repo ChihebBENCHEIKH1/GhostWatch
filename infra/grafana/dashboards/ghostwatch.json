@@ -1,0 +1,111 @@
+{
+  "dashboard": {
+    "title": "GhostWatch — Incident Service",
+    "tags": ["ghostwatch", "spring-boot"],
+    "timezone": "browser",
+    "panels": [
+      {
+        "title": "Request Rate (req/s)",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+        "targets": [
+          {
+            "expr": "rate(http_server_requests_seconds_count{application=\"ghostwatch-incident-service\"}[5m])",
+            "legendFormat": "{{method}} {{uri}} {{status}}"
+          }
+        ]
+      },
+      {
+        "title": "Response Time p95 (ms)",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(http_server_requests_seconds_bucket{application=\"ghostwatch-incident-service\"}[5m])) * 1000",
+            "legendFormat": "{{method}} {{uri}}"
+          }
+        ]
+      },
+      {
+        "title": "Incidents Created",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 6, "x": 0, "y": 8 },
+        "targets": [
+          {
+            "expr": "incidents_created_total",
+            "legendFormat": "Created"
+          }
+        ]
+      },
+      {
+        "title": "Incidents Resolved",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 6, "x": 6, "y": 8 },
+        "targets": [
+          {
+            "expr": "incidents_resolved_total",
+            "legendFormat": "Resolved"
+          }
+        ]
+      },
+      {
+        "title": "SLA Breaches",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 6, "x": 12, "y": 8 },
+        "targets": [
+          {
+            "expr": "incidents_sla_breaches_total",
+            "legendFormat": "Breaches"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "color": { "mode": "fixed", "fixedColor": "red" }
+          }
+        }
+      },
+      {
+        "title": "Resolution Time p50/p95/p99",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 6, "x": 18, "y": 8 },
+        "targets": [
+          {
+            "expr": "incidents_resolution_time_seconds{quantile=\"0.95\"}",
+            "legendFormat": "p95"
+          }
+        ]
+      },
+      {
+        "title": "JVM Heap Used",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 },
+        "targets": [
+          {
+            "expr": "jvm_memory_used_bytes{area=\"heap\", application=\"ghostwatch-incident-service\"} / 1024 / 1024",
+            "legendFormat": "{{id}}"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": { "unit": "decmbytes" }
+        }
+      },
+      {
+        "title": "Active DB Connections",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 },
+        "targets": [
+          {
+            "expr": "hikaricp_connections_active{application=\"ghostwatch-incident-service\"}",
+            "legendFormat": "Active"
+          },
+          {
+            "expr": "hikaricp_connections_idle{application=\"ghostwatch-incident-service\"}",
+            "legendFormat": "Idle"
+          }
+        ]
+      }
+    ],
+    "time": { "from": "now-1h", "to": "now" },
+    "refresh": "10s"
+  }
+}
