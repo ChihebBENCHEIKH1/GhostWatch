@@ -1,6 +1,8 @@
 package com.ghostwatch.incident.service;
 
 import com.ghostwatch.incident.dto.*;
+import com.ghostwatch.incident.event.IncidentEventMessage;
+import com.ghostwatch.incident.event.IncidentEventPublisher;
 import com.ghostwatch.incident.exception.ResourceNotFoundException;
 import com.ghostwatch.incident.model.*;
 import com.ghostwatch.incident.repository.IncidentEventRepository;
@@ -24,6 +26,7 @@ public class IncidentService {
     private final IncidentRepository incidentRepository;
     private final IncidentEventRepository eventRepository;
     private final UserRepository userRepository;
+    private final IncidentEventPublisher eventPublisher;
 
     @Transactional
     public IncidentResponse create(IncidentRequest request, User currentUser) {
@@ -47,6 +50,15 @@ public class IncidentService {
         incident = incidentRepository.save(incident);
 
         logEvent(incident, currentUser, EventType.CREATED, null, null, "OPEN", null);
+
+        eventPublisher.publishCreated(IncidentEventMessage.builder()
+                .incidentId(incident.getId())
+                .title(incident.getTitle())
+                .eventType("CREATED")
+                .newValue("OPEN")
+                .triggeredBy(currentUser.getFullName())
+                .timestamp(LocalDateTime.now())
+                .build());
 
         return IncidentResponse.from(incident);
     }
@@ -98,7 +110,19 @@ public class IncidentService {
         logEvent(incident, currentUser, EventType.STATUS_CHANGED, "status",
                 oldStatus.name(), request.getStatus().name(), request.getComment());
 
-        return IncidentResponse.from(incidentRepository.save(incident));
+        var saved = incidentRepository.save(incident);
+
+        eventPublisher.publishStatusChange(IncidentEventMessage.builder()
+                .incidentId(saved.getId())
+                .title(saved.getTitle())
+                .eventType("STATUS_CHANGED")
+                .oldValue(oldStatus.name())
+                .newValue(request.getStatus().name())
+                .triggeredBy(currentUser.getFullName())
+                .timestamp(LocalDateTime.now())
+                .build());
+
+        return IncidentResponse.from(saved);
     }
 
     @Transactional
