@@ -6,6 +6,7 @@ import com.ghostwatch.incident.model.Priority;
 import com.ghostwatch.incident.model.User;
 import com.ghostwatch.incident.repository.IncidentEventRepository;
 import com.ghostwatch.incident.service.IncidentService;
+import org.springframework.security.access.prepost.PreAuthorize;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -63,6 +64,7 @@ public class IncidentController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         incidentService.delete(id);
         return ResponseEntity.noContent().build();

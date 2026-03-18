@@ -30,8 +30,14 @@ import { WebSocketService } from './shared/services/websocket.service';
             <a routerLink="/incidents" routerLinkActive="active">
               <mat-icon>warning</mat-icon> Incidents
             </a>
+            @if (authService.user()?.role === 'ADMIN') {
+              <a routerLink="/admin" routerLinkActive="active">
+                <mat-icon>admin_panel_settings</mat-icon> Admin
+              </a>
+            }
           </nav>
           <span class="spacer"></span>
+          <span class="role-badge">{{ authService.user()?.role }}</span>
           <span class="user-name">{{ authService.user()?.fullName }}</span>
           <button mat-icon-button (click)="authService.logout()">
             <mat-icon>logout</mat-icon>
@@ -61,6 +67,10 @@ import { WebSocketService } from './shared/services/websocket.service';
     }
     .nav-links a:hover, .nav-links a.active { color: var(--accent); background: rgba(100, 255, 218, 0.08); }
     .nav-links mat-icon { font-size: 18px; width: 18px; height: 18px; }
+    .role-badge {
+      font-size: 0.7rem; padding: 2px 8px; border-radius: 8px; margin-right: 8px;
+      background: rgba(100, 255, 218, 0.1); color: var(--accent); font-weight: 600;
+    }
     .user-name { color: var(--text-secondary); margin-right: 8px; font-size: 0.85rem; }
     .content { flex: 1; padding: 24px; max-width: 1400px; margin: 0 auto; width: 100%; }
   `]
